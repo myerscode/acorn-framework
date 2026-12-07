@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Myerscode\Acorn\Framework\Events;
 
-use Closure;
 use Myerscode\Acorn\Foundation\Queue\Jobs\SynchronousJob;
 use Myerscode\Acorn\Framework\Events\Exception\UnknownEventTypeException;
 use Myerscode\Acorn\Framework\Queue\QueueInterface;
@@ -91,11 +90,11 @@ class Dispatcher implements SymfonyEventDispatcherInterface
     {
         foreach ($subscriber::getSubscribedEvents() as $eventName => $params) {
             foreach ($this->normaliseSubscriberParams($params) as [$method, $priority]) {
-                // [$subscriber, $method] is a valid callable per the Symfony
-                // subscriber contract; the method name is dynamic so PHPStan
-                // cannot prove it statically.
-                /** @phpstan-ignore argument.type */
-                $this->addListener($eventName, Closure::fromCallable([$subscriber, $method]), $priority);
+                // An array callable (not a Closure) so removeSubscriber() can find it again
+                // by value, as addAcornSubscriber() does.
+                /** @var callable $callable */
+                $callable = [$subscriber, $method];
+                $this->addListener($eventName, $callable, $priority);
             }
         }
     }
@@ -371,12 +370,12 @@ class Dispatcher implements SymfonyEventDispatcherInterface
             return;
         }
 
-        $found = $this->findCallableListener($listener);
-        if ($found === false) {
-            return;
+        // Search this event's queue: the same callable may be registered for several events
+        foreach ($this->listeners[$eventName]->all() as $registered) {
+            if ($registered instanceof CallableListener && $registered->getCallable() === $listener) {
+                $this->listeners[$eventName]->remove($registered);
+            }
         }
-
-        $this->listeners[$eventName]->remove($found);
     }
 
     /**
@@ -386,9 +385,9 @@ class Dispatcher implements SymfonyEventDispatcherInterface
     {
         foreach ($subscriber::getSubscribedEvents() as $eventName => $params) {
             foreach ($this->normaliseSubscriberParams($params) as [$method]) {
-                // See addSubscriber(): dynamic subscriber method name.
-                /** @phpstan-ignore argument.type */
-                $this->removeListener($eventName, Closure::fromCallable([$subscriber, $method]));
+                /** @var callable $callable */
+                $callable = [$subscriber, $method];
+                $this->removeListener($eventName, $callable);
             }
         }
     }

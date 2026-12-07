@@ -403,6 +403,42 @@ final class DispatcherTest extends BaseTestCase
         $this->assertCount(0, $dispatcher->getListeners('bar'));
     }
 
+    public function testRemoveSymfonySubscriberStopsItsListeners(): void
+    {
+        $dispatcher = $this->dispatcher();
+
+        $subscriber = new class () implements EventSubscriberInterface {
+            /** @var list<string> */
+            public array $calls = [];
+
+            public static function getSubscribedEvents(): array
+            {
+                return [
+                    'rupert' => 'gerald',
+                    'corgis' => [['gerald', 1], ['method' => 'arthur', 'priority' => 20]],
+                ];
+            }
+
+            public function gerald(): void
+            {
+                $this->calls[] = 'gerald';
+            }
+
+            public function arthur(): void
+            {
+                $this->calls[] = 'arthur';
+            }
+        };
+
+        $dispatcher->addSubscriber($subscriber);
+        $dispatcher->removeSubscriber($subscriber);
+
+        $dispatcher->emit('rupert');
+        $dispatcher->emit('corgis');
+
+        $this->assertSame([], $subscriber->calls);
+    }
+
     public function testSymfonySubscriberFormsAreRegisteredInPriorityOrder(): void
     {
         $dispatcher = $this->dispatcher();
