@@ -20,6 +20,7 @@ use Tests\Resources\TestQueueableListener;
 use Tests\Resources\TestSinglePropertyEvent;
 use Tests\Resources\TestSubscriber;
 use RuntimeException;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 final class DispatcherTest extends BaseTestCase
 {
@@ -400,6 +401,49 @@ final class DispatcherTest extends BaseTestCase
         $dispatcher->removeAcornSubscriber($testSubscriber);
         $this->assertCount(0, $dispatcher->getListeners('foo'));
         $this->assertCount(0, $dispatcher->getListeners('bar'));
+    }
+
+    public function testSymfonySubscriberFormsAreRegisteredInPriorityOrder(): void
+    {
+        $dispatcher = $this->dispatcher();
+
+        $subscriber = new class () implements EventSubscriberInterface {
+            /** @var list<string> */
+            public array $calls = [];
+
+            public static function getSubscribedEvents(): array
+            {
+                return [
+                    'rupert' => 'gerald',
+                    'gerald' => ['arthur', 10],
+                    'arthur' => ['method' => 'rupert', 'priority' => 5],
+                    'corgis' => [['gerald', 1], ['method' => 'arthur', 'priority' => 20], ['rupert']],
+                ];
+            }
+
+            public function rupert(): void
+            {
+                $this->calls[] = 'rupert';
+            }
+
+            public function gerald(): void
+            {
+                $this->calls[] = 'gerald';
+            }
+
+            public function arthur(): void
+            {
+                $this->calls[] = 'arthur';
+            }
+        };
+
+        $dispatcher->addSubscriber($subscriber);
+
+        foreach (['rupert', 'gerald', 'arthur', 'corgis'] as $eventName) {
+            $dispatcher->emit($eventName);
+        }
+
+        $this->assertSame(['gerald', 'arthur', 'rupert', 'arthur', 'gerald', 'rupert'], $subscriber->calls);
     }
 
     public function testWillPushAnonymousQueueableEventToQueue(): void

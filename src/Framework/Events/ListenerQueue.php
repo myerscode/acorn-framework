@@ -32,10 +32,6 @@ class ListenerQueue
 
         $queue = clone $this->queue;
 
-        if (!$queue->isEmpty()) {
-            $queue->top();
-        }
-
         foreach ($queue as $singleQueue) {
             $listeners[] = $singleQueue;
         }
