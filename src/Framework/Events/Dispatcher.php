@@ -395,9 +395,10 @@ class Dispatcher implements SymfonyEventDispatcherInterface
 
     /**
      * Normalise a Symfony getSubscribedEvents() value into a list of
-     * [method, priority] pairs.
+     * [method, priority] pairs. Accepts the method name, [method, priority],
+     * ['method' => ..., 'priority' => ...], or a list of either array form.
      *
-     * @param string|array{0: string, 1?: int}|list<array{0: string, 1?: int}> $params
+     * @param string|array{0: string, 1?: int}|array{method: string, priority?: int, before?: string|list<string>, after?: string|list<string>}|list<array{0: string, 1?: int}|array{method: string, priority?: int, before?: string|list<string>, after?: string|list<string>}> $params
      * @return list<array{0: string, 1: int}>
      */
     private function normaliseSubscriberParams(string|array $params): array
@@ -406,16 +407,17 @@ class Dispatcher implements SymfonyEventDispatcherInterface
             return [[$params, 0]];
         }
 
-        if (isset($params[0]) && is_string($params[0])) {
-            /** @var array{0: string, 1?: int} $params */
-            return [[$params[0], (int) ($params[1] ?? 0)]];
+        if (isset($params['method']) || (isset($params[0]) && is_string($params[0]))) {
+            $params = [$params];
         }
 
         $pairs = [];
 
-        /** @var list<array{0: string, 1?: int}> $params */
+        /** @var list<array{0: string, 1?: int}|array{method: string, priority?: int}> $params */
         foreach ($params as $listener) {
-            $pairs[] = [$listener[0], (int) ($listener[1] ?? 0)];
+            $pairs[] = isset($listener['method'])
+                ? [$listener['method'], (int) ($listener['priority'] ?? 0)]
+                : [$listener[0], (int) ($listener[1] ?? 0)];
         }
 
         return $pairs;
