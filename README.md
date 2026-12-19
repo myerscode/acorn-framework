@@ -10,10 +10,6 @@
 [![Tests](https://github.com/myerscode/acorn-framework/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/myerscode/acorn-framework/actions/workflows/tests.yml)
 [![codecov](https://codecov.io/gh/myerscode/acorn-framework/graph/badge.svg)](https://codecov.io/gh/myerscode/acorn-framework)
 
-# Acorn Framework
-
-> A framework for creating powerful PHP CLI applications
-
 ## Requirements
 
 - PHP 8.5 or higher
